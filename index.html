@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Cessna 172S Weight & Balance calculator">
+  <title>C172S Weight & Balance — CS-EAN</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <div class="eyebrow">FLIGHT TOOLS / WEIGHT & BALANCE</div>
+      <h1>C172S Weight &amp; Balance</h1>
+      <div class="subhead"><span id="headerReg">CS-EAN</span> · <span id="headerType">C172S</span></div>
+    </div>
+    <div class="top-actions">
+      <span id="demoBadge" class="badge warning">DEMO / EXAMPLE VALUES</span>
+      <button id="generatePdf" class="button primary">Generate Report</button>
+    </div>
+  </header>
+
+  <main class="page">
+    <div id="globalNotice" class="notice warning">
+      <strong>DEMO DATA — NOT FOR FLIGHT.</strong>
+      This calculator starts with representative C172S example values. They are not asserted to be valid for CS-EAN.
+      Replace the aircraft configuration with the current aircraft Weight &amp; Balance records and applicable limitations before use.
+    </div>
+
+    <section class="grid main-grid">
+      <article class="card loading-card">
+        <div class="card-title">
+          <div><span class="section-kicker">01</span><h2>Loading</h2></div>
+          <button id="editAircraft" class="button ghost small">Aircraft configuration</button>
+        </div>
+
+        <div class="group">
+          <h3>Aircraft</h3>
+          <div class="field-grid two">
+            <label>Empty mass <span>kg</span><input id="emptyMass" type="number" step="0.01"></label>
+            <label>Empty CG <span>in</span><input id="emptyCg" type="number" step="0.01"></label>
+          </div>
+        </div>
+
+        <div class="group">
+          <h3>Occupants</h3>
+          <div class="field-grid two">
+            <label>Pilot <span>kg</span><input id="pilot" type="number" step="0.1" min="0"></label>
+            <label>Front passenger <span>kg</span><input id="frontPax" type="number" step="0.1" min="0"></label>
+            <label>Rear passenger 1 <span>kg</span><input id="rearPax1" type="number" step="0.1" min="0"></label>
+            <label>Rear passenger 2 <span>kg</span><input id="rearPax2" type="number" step="0.1" min="0"></label>
+          </div>
+        </div>
+
+        <div class="group">
+          <h3>Baggage</h3>
+          <div class="field-grid two">
+            <label>Zone 1 <span>kg</span><input id="baggage1" type="number" step="0.1" min="0"></label>
+            <label>Zone 1 arm <span>in</span><input id="baggage1Arm" type="number" step="0.1"></label>
+            <label>Zone 2 <span>kg</span><input id="baggage2" type="number" step="0.1" min="0"></label>
+            <label>Zone 2 arm <span>in</span><input id="baggage2Arm" type="number" step="0.1"></label>
+          </div>
+        </div>
+
+        <div class="group">
+          <h3>Fuel</h3>
+          <div class="field-grid two">
+            <label>Fuel quantity <span>L</span><input id="fuelQty" type="number" step="0.1" min="0"></label>
+            <label>Fuel density <span>kg/L</span><input id="fuelDensity" type="number" step="0.001" min="0"></label>
+            <label>Fuel arm <span>in</span><input id="fuelArm" type="number" step="0.1"></label>
+            <label>Fuel burn — planned flight <span>L</span><input id="flightBurn" type="number" step="0.1" min="0"></label>
+            <label>Fuel burn — start/taxi/run-up <span>L</span><input id="taxiBurn" type="number" step="0.1" min="0"></label>
+          </div>
+          <div class="hint">Fuel mass = quantity × density. Takeoff accounts for start/taxi/run-up burn; landing accounts for the planned-flight burn as well.</div>
+        </div>
+
+        <div class="group">
+          <h3>Flight identification</h3>
+          <div class="field-grid two">
+            <label>Flight reference <span>optional</span><input id="flightRef" type="text" placeholder="e.g. EAN-2026-08-16"></label>
+            <label>PIC <span>optional</span><input id="pic" type="text" placeholder="Name"></label>
+            <label>Prepared by <span>optional</span><input id="preparedBy" type="text" placeholder="Name"></label>
+          </div>
+        </div>
+
+        <button id="resetLoading" class="button secondary full">Reset current loading</button>
+      </article>
+
+      <article class="card envelope-card">
+        <div class="card-title">
+          <div><span class="section-kicker">02</span><h2>Weight / CG Envelope</h2></div>
+          <div class="legend">
+            <span><i class="dot takeoff"></i>Takeoff</span>
+            <span><i class="dot landing"></i>Landing</span>
+          </div>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="envelopeCanvas" aria-label="Weight versus center of gravity envelope"></canvas>
+          <div id="chartTooltip" class="chart-tooltip" hidden></div>
+        </div>
+        <div id="statusBanner" class="status valid">
+          <span class="status-icon">✓</span>
+          <div><strong>WITHIN WEIGHT &amp; BALANCE LIMITS</strong><small id="statusDetail">Takeoff and landing loading are inside the defined envelope.</small></div>
+        </div>
+      </article>
+    </section>
+
+    <section class="grid result-grid">
+      <article class="card">
+        <div class="card-title"><div><span class="section-kicker">03</span><h2>Results</h2></div></div>
+        <div class="result-list">
+          <div><span>Ramp mass</span><strong id="rampMass">—</strong></div>
+          <div><span>Ramp CG</span><strong id="rampCg">—</strong></div>
+          <div><span>Takeoff mass</span><strong id="takeoffMass">—</strong></div>
+          <div><span>Takeoff CG</span><strong id="takeoffCg">—</strong></div>
+          <div><span>Landing mass</span><strong id="landingMass">—</strong></div>
+          <div><span>Landing CG</span><strong id="landingCg">—</strong></div>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="card-title"><div><span class="section-kicker">04</span><h2>Limits / Margins</h2></div></div>
+        <div class="margin-list">
+          <div><span>MTOW</span><strong id="mtow">—</strong></div>
+          <div><span>Takeoff mass margin</span><strong id="takeoffMargin">—</strong></div>
+          <div><span>Landing mass margin</span><strong id="landingMargin">—</strong></div>
+          <div><span>Forward CG limit</span><strong id="forwardLimit">—</strong></div>
+          <div><span>Aft CG limit</span><strong id="aftLimit">—</strong></div>
+          <div><span>Takeoff CG margin</span><strong id="cgMarginTakeoff">—</strong></div>
+          <div><span>Landing CG margin</span><strong id="cgMarginLanding">—</strong></div>
+        </div>
+      </article>
+    </section>
+
+    <section class="card">
+      <details id="calcDetails">
+        <summary><span><span class="section-kicker">05</span> Show calculations</span><span class="summary-chevron">⌄</span></summary>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>Item</th><th>Mass (kg)</th><th>Arm (in)</th><th>Moment (kg·in)</th></tr></thead>
+            <tbody id="calcBody"></tbody>
+          </table>
+        </div>
+        <div class="formula">Moment = Mass × Arm · Total mass = Σ masses · CG = Total moment ÷ Total mass</div>
+      </details>
+    </section>
+
+    <section class="card config-card" id="configSection">
+      <div class="card-title">
+        <div><span class="section-kicker">06</span><h2>Aircraft configuration</h2></div>
+        <span class="badge warning">EDITABLE</span>
+      </div>
+      <p class="muted">Aircraft-specific values are stored locally in this browser. Replace the demo values below with the current CS-EAN records. Missing or invalid aircraft data will be flagged rather than guessed.</p>
+      <div class="field-grid three">
+        <label>Registration<input id="cfgRegistration" type="text"></label>
+        <label>Aircraft type<input id="cfgType" type="text"></label>
+        <label>Empty mass (kg)<input id="cfgEmptyMass" type="number" step="0.01"></label>
+        <label>Empty CG (in)<input id="cfgEmptyCg" type="number" step="0.01"></label>
+        <label>Max ramp mass (kg)<input id="cfgRamp" type="number" step="0.01"></label>
+        <label>Max takeoff mass (kg)<input id="cfgTakeoff" type="number" step="0.01"></label>
+        <label>Max landing mass (kg)<input id="cfgLanding" type="number" step="0.01"></label>
+        <label>Forward CG @ ≤1950 lb (in)<input id="cfgForwardLow" type="number" step="0.01"></label>
+        <label>Forward CG @ MTOW (in)<input id="cfgForwardHigh" type="number" step="0.01"></label>
+        <label>Aft CG limit (in)<input id="cfgAft" type="number" step="0.01"></label>
+      </div>
+
+      <h3>Station arms</h3>
+      <div class="field-grid four">
+        <label>Pilot arm (in)<input id="cfgPilotArm" type="number" step="0.1"></label>
+        <label>Front pax arm (in)<input id="cfgFrontArm" type="number" step="0.1"></label>
+        <label>Rear pax 1 arm (in)<input id="cfgRear1Arm" type="number" step="0.1"></label>
+        <label>Rear pax 2 arm (in)<input id="cfgRear2Arm" type="number" step="0.1"></label>
+        <label>Baggage 1 arm (in)<input id="cfgBag1Arm" type="number" step="0.1"></label>
+        <label>Baggage 2 arm (in)<input id="cfgBag2Arm" type="number" step="0.1"></label>
+        <label>Fuel arm (in)<input id="cfgFuelArm" type="number" step="0.1"></label>
+        <label>Fuel density (kg/L)<input id="cfgFuelDensity" type="number" step="0.001"></label>
+      </div>
+
+      <div class="config-actions">
+        <button id="saveAircraft" class="button primary">Save aircraft profile</button>
+        <button id="resetDemo" class="button secondary">Reset to demo values</button>
+      </div>
+      <div id="configSaved" class="saved-message" hidden>Aircraft profile saved locally.</div>
+    </section>
+
+    <footer class="footer">
+      <strong>Mass &amp; balance calculation aid — verify before flight.</strong>
+      Verify all values against the applicable AFM/POH, current aircraft Weight &amp; Balance records, equipment configuration and operating limitations. This application does not establish legal compliance for any particular operation or jurisdiction.
+      <span id="sourceNote">Demo C172S limitations are based on representative handbook material; the demo aircraft empty data is illustrative.</span>
+    </footer>
+  </main>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="aircraft-demo.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
